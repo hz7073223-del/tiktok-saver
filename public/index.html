@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Clean TikTok Video & Audio Saver (No Watermark)</title>
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: #f4f6f9; color: #1e293b; display: flex; flex-direction: column; min-height: 100vh; padding-bottom: 70px; }
+    
+    /* Ad Banner Placeholders */
+    .ad-slot { background: #e2e8f0; border: 1px dashed #94a3b8; color: #64748b; text-align: center; font-size: 12px; display: flex; align-items: center; justify-content: center; margin: 12px auto; border-radius: 6px; }
+    .ad-top { width: 100%; max-width: 728px; height: 90px; }
+    .ad-mid { width: 300px; height: 250px; }
+    .ad-sticky-bottom { position: fixed; bottom: 0; left: 0; width: 100%; height: 60px; background: #ffffff; border-top: 1px solid #cbd5e1; z-index: 100; margin: 0; border-radius: 0; }
+
+    .container { width: 100%; max-width: 600px; margin: 0 auto; padding: 16px; text-align: center; }
+    h1 { font-size: 1.75rem; margin-bottom: 8px; color: #0f172a; }
+    p.subtitle { color: #475569; font-size: 0.95rem; margin-bottom: 20px; }
+
+    /* Input Box */
+    .input-group { display: flex; gap: 8px; background: #fff; padding: 8px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); }
+    input { flex: 1; border: none; outline: none; font-size: 1rem; padding: 10px; }
+    button { border: none; border-radius: 8px; font-weight: 600; cursor: pointer; transition: 0.2s; }
+    .btn-paste { background: #e2e8f0; color: #334155; padding: 10px 14px; }
+    .btn-paste:hover { background: #cbd5e1; }
+    .btn-fetch { background: #2563eb; color: #fff; padding: 12px 20px; font-size: 1rem; width: 100%; margin-top: 12px; }
+    .btn-fetch:hover { background: #1d4ed8; }
+
+    /* Progress & Error */
+    #status { margin-top: 14px; font-size: 0.95rem; font-weight: 500; color: #2563eb; display: none; }
+    #error { margin-top: 14px; color: #dc2626; font-size: 0.9rem; display: none; }
+
+    /* Result Card */
+    .result-card { display: none; background: #fff; margin-top: 20px; padding: 16px; border-radius: 12px; box-shadow: 0 4px 12px rgba(0,0,0,0.06); text-align: left; }
+    .result-header { display: flex; gap: 14px; align-items: center; margin-bottom: 16px; }
+    .result-header img { width: 80px; height: 100px; object-fit: cover; border-radius: 8px; background: #cbd5e1; }
+    .result-info h3 { font-size: 1rem; margin-bottom: 4px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .result-info span { font-size: 0.85rem; color: #64748b; }
+    .dl-buttons { display: flex; flex-direction: column; gap: 10px; }
+    .dl-btn { display: block; text-align: center; text-decoration: none; padding: 12px; border-radius: 8px; font-weight: 600; color: #fff; }
+    .dl-mp4 { background: #16a34a; }
+    .dl-mp4:hover { background: #15803d; }
+    .dl-mp3 { background: #0f172a; }
+    .dl-mp3:hover { background: #334155; }
+  </style>
+</head>
+<body>
+
+  <!-- Top Banner Slot -->
+  <div class="ad-slot ad-top">Advertisement (728x90 Top Banner)</div>
+
+  <div class="container">
+    <h1>TikTok Video Saver</h1>
+    <p class="subtitle">Download TikTok videos without watermark & extract MP3 audio — free, fast, no limits.</p>
+
+    <div class="input-group">
+      <input type="text" id="urlInput" placeholder="Paste TikTok link here..." />
+      <button class="btn-paste" onclick="pasteLink()">Paste</button>
+    </div>
+    <button class="btn-fetch" onclick="fetchVideo()">Download Video</button>
+
+    <div id="status">Preparing your watermark-free video... (3s)</div>
+    <div id="error"></div>
+
+    <!-- Middle Banner Slot -->
+    <div class="ad-slot ad-mid">Advertisement (300x250 In-Content Banner)</div>
+
+    <!-- Result Box -->
+    <div class="result-card" id="resultCard">
+      <div class="result-header">
+        <img id="thumbImg" src="" alt="Thumbnail" />
+        <div class="result-info">
+          <h3 id="videoTitle">Video Title</h3>
+          <span id="videoAuthor">@creator</span>
+        </div>
+      </div>
+      <div class="dl-buttons">
+        <a id="mp4Link" class="dl-btn dl-mp4" href="#" target="_blank" download>Download MP4 (No Watermark)</a>
+        <a id="mp3Link" class="dl-btn dl-mp3" href="#" target="_blank" download>Download MP3 Audio</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Sticky Bottom Banner Slot -->
+  <div class="ad-slot ad-sticky-bottom">Advertisement (Sticky Bottom Banner)</div>
+
+  <script>
+    async function pasteLink() {
+      try {
+        const text = await navigator.clipboard.readText();
+        document.getElementById('urlInput').value = text;
+      } catch (err) {
+        alert('Please paste the link manually into the box.');
+      }
+    }
+
+    async function fetchVideo() {
+      const url = document.getElementById('urlInput').value.trim();
+      const statusEl = document.getElementById('status');
+      const errorEl = document.getElementById('error');
+      const resultCard = document.getElementById('resultCard');
+
+      errorEl.style.display = 'none';
+      resultCard.style.display = 'none';
+
+      if (!url) {
+        errorEl.textContent = 'Please paste a TikTok link first.';
+        errorEl.style.display = 'block';
+        return;
+      }
+
+      statusEl.style.display = 'block';
+      statusEl.textContent = 'Fetching video...';
+
+      try {
+        const response = await fetch('/api/download', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ url })
+        });
+
+        const data = await response.json();
+
+        if (!response.ok) {
+          throw new Error(data.error || 'Failed to fetch video.');
+        }
+
+        // 3-second polite timer so banners register impressions
+        let seconds = 3;
+        statusEl.textContent = `Preparing download link... (${seconds}s)`;
+        const timer = setInterval(() => {
+          seconds--;
+          if (seconds > 0) {
+            statusEl.textContent = `Preparing download link... (${seconds}s)`;
+          } else {
+            clearInterval(timer);
+            statusEl.style.display = 'none';
+
+            document.getElementById('thumbImg').src = data.cover;
+            document.getElementById('videoTitle').textContent = data.title;
+            document.getElementById('videoAuthor').textContent = data.author;
+            document.getElementById('mp4Link').href = data.videoUrl;
+            document.getElementById('mp3Link').href = data.musicUrl;
+            resultCard.style.display = 'block';
+          }
+        }, 1000);
+
+      } catch (err) {
+        statusEl.style.display = 'none';
+        errorEl.textContent = err.message;
+        errorEl.style.display = 'block';
+      }
+    }
+  </script>
+</body>
+</html>
